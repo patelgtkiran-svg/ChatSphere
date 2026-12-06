@@ -1,0 +1,196 @@
+code "C:\Users\patel\OneDrive\Documents\ChatSphere" "C:\Users\patel\OneDrive\Documents\ChatSphere\src\main\resources\web\index.html" "C:\Users\patel\OneDrive\Documents\ChatSphere\src\main\resources\web\styles.css" "C:\Users\patel\OneDrive\Documents\ChatSphere\src\main\resources\web\app.js"<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatSphere — Real-Time TCP Messenger</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <!-- Authentication Screen -->
+    <main id="auth-screen" class="auth-screen">
+        <section class="auth-card" aria-label="ChatSphere Authentication">
+            <div class="brand-header">
+                <div class="brand-logo" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+                        <rect x="4" y="7" width="24" height="16" rx="6" fill="#FFFFFF"/>
+                        <path d="M10 22L16 22L9 28Z" fill="#FFFFFF"/>
+                    </svg>
+                </div>
+                <h1>ChatSphere</h1>
+                <p class="subtitle">Real-Time TCP Messenger &bull; Browser Client</p>
+                <span id="bridge-pill" class="bridge-pill connecting">Connecting to WebSocket Bridge...</span>
+            </div>
+
+            <div class="auth-tabs" role="tablist">
+                <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">Sign In</button>
+                <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">Create Account</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form" autocomplete="on">
+                <div class="field-group">
+                    <label for="login-username">Username</label>
+                    <input id="login-username" type="text" placeholder="Enter your username" required autocomplete="username">
+                </div>
+
+                <div class="field-group">
+                    <label for="login-password">Password</label>
+                    <div class="password-row">
+                        <input id="login-password" type="password" placeholder="Enter your password" required autocomplete="current-password">
+                        <button type="button" id="login-toggle-pw" class="ghost-btn small">Show</button>
+                    </div>
+                </div>
+
+                <div class="server-grid">
+                    <div class="field-group">
+                        <label for="login-host">TCP Server Host</label>
+                        <input id="login-host" type="text" value="127.0.0.1" required>
+                    </div>
+                    <div class="field-group">
+                        <label for="login-port">TCP Port</label>
+                        <input id="login-port" type="number" min="1" max="65535" value="5000" required>
+                    </div>
+                </div>
+
+                <p id="login-status" class="status-text" role="status" aria-live="polite"></p>
+                <button type="submit" id="login-submit" class="btn primary full">Sign In</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" class="auth-form hidden" autocomplete="off">
+                <div class="field-group">
+                    <label for="reg-username">Username (3–20 chars: letters, digits, _)</label>
+                    <input id="reg-username" type="text" placeholder="Choose a username" required>
+                </div>
+
+                <div class="field-group">
+                    <label for="reg-password">Password (6–100 characters)</label>
+                    <div class="password-row">
+                        <input id="reg-password" type="password" placeholder="Create a password" required>
+                        <button type="button" id="reg-toggle-pw" class="ghost-btn small">Show</button>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label for="reg-confirm">Confirm Password</label>
+                    <input id="reg-confirm" type="password" placeholder="Re-enter password" required>
+                </div>
+
+                <div class="server-grid">
+                    <div class="field-group">
+                        <label for="reg-host">TCP Server Host</label>
+                        <input id="reg-host" type="text" value="127.0.0.1" required>
+                    </div>
+                    <div class="field-group">
+                        <label for="reg-port">TCP Port</label>
+                        <input id="reg-port" type="number" min="1" max="65535" value="5000" required>
+                    </div>
+                </div>
+
+                <p id="register-status" class="status-text" role="status" aria-live="polite"></p>
+                <button type="submit" id="register-submit" class="btn primary full">Create Account</button>
+            </form>
+        </section>
+    </main>
+
+    <!-- Main Chat Dashboard -->
+    <div id="chat-screen" class="chat-screen hidden">
+        <div class="workspace">
+            <!-- Left Sidebar -->
+            <aside id="sidebar" class="sidebar">
+                <div class="profile-card">
+                    <div class="avatar-wrap">
+                        <div id="self-avatar" class="avatar">?</div>
+                        <span class="status-dot online"></span>
+                    </div>
+                    <div class="profile-meta">
+                        <div id="self-username" class="profile-name">User</div>
+                        <div class="profile-status">Online &bull; Active</div>
+                    </div>
+                    <button type="button" id="logout-btn" class="btn danger small">Logout</button>
+                </div>
+
+                <div class="search-box">
+                    <label for="search-input" class="search-caption">Search Contacts &amp; Groups</label>
+                    <div class="search-input-wrap">
+                        <input id="search-input" type="text" placeholder="Search users or groups...">
+                        <button type="button" id="search-clear" class="clear-search hidden" title="Clear search">&times;</button>
+                    </div>
+                </div>
+
+                <div class="sidebar-sections">
+                    <section class="list-section">
+                        <div class="section-header">
+                            <span>DIRECT MESSAGES</span>
+                            <span id="online-count" class="online-count">0 online</span>
+                        </div>
+                        <ul id="user-list" class="contact-list" role="listbox" aria-label="Direct messages"></ul>
+                    </section>
+
+                    <section class="list-section">
+                        <div class="section-header">
+                            <span>GROUP CHATS</span>
+                            <button type="button" id="new-group-btn" class="btn primary xs">+ New Group</button>
+                        </div>
+                        <ul id="group-list" class="contact-list" role="listbox" aria-label="Group chats"></ul>
+                    </section>
+                </div>
+            </aside>
+
+            <!-- Right Conversation Panel -->
+            <section class="chat-pane">
+                <header class="chat-header">
+                    <div class="chat-header-left">
+                        <button type="button" id="mobile-menu-btn" class="ghost-btn small mobile-only" aria-label="Toggle contacts">&#9776;</button>
+                        <div class="avatar-wrap">
+                            <div id="header-avatar" class="avatar">C</div>
+                            <span id="header-status-dot" class="status-dot hidden"></span>
+                        </div>
+                        <div class="header-titles">
+                            <h2 id="header-title">Welcome to ChatSphere</h2>
+                            <p id="header-subtitle">Select a contact or join a group from the left sidebar</p>
+                        </div>
+                    </div>
+                    <div class="chat-header-actions">
+                        <span id="connection-badge" class="connection-badge online">&#9679; TCP + WS Connected</span>
+                        <button type="button" id="members-btn" class="btn secondary small hidden">Members</button>
+                        <button type="button" id="refresh-btn" class="btn secondary small" disabled>Refresh History</button>
+                    </div>
+                </header>
+
+                <div id="messages-area" class="messages-area" aria-live="polite">
+                    <div class="empty-chat">
+                        <h3>Start a Real-Time TCP Conversation</h3>
+                        <p>Pick a user under <strong>Direct Messages</strong> or create/join a <strong>Group Chat</strong> on the left.</p>
+                    </div>
+                </div>
+
+                <footer class="composer-bar">
+                    <textarea id="message-input" rows="2" placeholder="Type a message... (Enter to send, Shift+Enter for new line)" disabled></textarea>
+                    <button type="button" id="send-btn" class="btn primary send-btn" disabled>Send</button>
+                </footer>
+            </section>
+        </div>
+
+        <footer class="app-footer">
+            <span id="status-bar-text" class="status-bar-text">Connected to ChatSphere TCP Server</span>
+            <span id="endpoint-text" class="endpoint-text">TCP 127.0.0.1:5000</span>
+        </footer>
+    </div>
+
+    <!-- Modal Overlay -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modal-title">Dialog</h3>
+                <button type="button" id="modal-close" class="ghost-btn small" aria-label="Close">&times;</button>
+            </div>
+            <div id="modal-body" class="modal-body"></div>
+            <div id="modal-actions" class="modal-actions"></div>
+        </div>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
